@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>XRay AI — Disease Detection</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base: #050a0f;
+      --bg-panel: #090f18;
+      --bg-card: #0c1520;
+      --bg-hover: #111c2a;
+      --accent: #00c8ff;
+      --accent-dim: rgba(0,200,255,0.12);
+      --accent-glow: rgba(0,200,255,0.35);
+      --green: #00ffa3;
+      --green-dim: rgba(0,255,163,0.1);
+      --red: #ff4d6d;
+      --red-dim: rgba(255,77,109,0.1);
+      --amber: #ffb347;
+      --text-primary: #e4edf8;
+      --text-secondary: #6b8cae;
+      --text-muted: #3a5068;
+      --border: rgba(0,200,255,0.12);
+      --border-strong: rgba(0,200,255,0.28);
+      --mono: 'Share Tech Mono', monospace;
+      --sans: 'Outfit', sans-serif;
+      --radius: 6px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── grid bg ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(0,200,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,200,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page-wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px 60px; }
+
+    /* ── header ── */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 0 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo { display: flex; align-items: center; gap: 12px; }
+    .logo-icon {
+      width: 36px; height: 36px;
+      border: 1.5px solid var(--accent);
+      border-radius: 4px;
+      display: grid; place-items: center;
+      position: relative; overflow: hidden;
+    }
+    .logo-icon svg { width: 20px; height: 20px; }
+    .logo-text { font-family: var(--mono); font-size: 17px; color: var(--accent); letter-spacing: 2px; }
+    .logo-sub { font-size: 11px; color: var(--text-muted); letter-spacing: 1px; margin-left: 1px; }
+    .header-status {
+      display: flex; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 12px; color: var(--text-secondary);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    /* ── hero title ── */
+    .hero {
+      text-align: center;
+      padding: 52px 0 42px;
+    }
+    .hero-tag {
+      display: inline-block;
+      font-family: var(--mono); font-size: 11px; letter-spacing: 3px;
+      color: var(--accent); border: 1px solid var(--border-strong);
+      padding: 4px 14px; border-radius: 2px;
+      margin-bottom: 20px;
+      text-transform: uppercase;
+    }
+    .hero h1 {
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 600; letter-spacing: -0.5px;
+      color: #fff; line-height: 1.15;
+      margin-bottom: 14px;
+    }
+    .hero h1 span { color: var(--accent); }
+    .hero p {
+      font-size: 15px; color: var(--text-secondary); max-width: 500px; margin: 0 auto;
+    }
+
+    /* ── stats row ── */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(3,1fr);
+      gap: 1px; border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 36px;
+    }
+    .stat {
+      background: var(--bg-panel);
+      padding: 18px 20px;
+      text-align: center;
+    }
+    .stat-val { font-family: var(--mono); font-size: 22px; color: var(--accent); }
+    .stat-label { font-size: 11px; color: var(--text-muted); letter-spacing: 1px; margin-top: 3px; text-transform: uppercase; }
+
+    /* ── main grid ── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 720px) { .main-grid { grid-template-columns: 1fr; } }
+
+    /* ── panel ── */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .panel-title {
+      font-family: var(--mono); font-size: 12px;
+      color: var(--accent); letter-spacing: 2px; text-transform: uppercase;
+    }
+    .panel-badge {
+      font-family: var(--mono); font-size: 10px;
+      color: var(--text-muted); border: 1px solid var(--border);
+      padding: 2px 8px; border-radius: 2px;
+    }
+    .panel-body { padding: 20px; }
+
+    /* ── upload zone ── */
+    .upload-zone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      min-height: 220px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+    .upload-zone input[type="file"] {
+      display: none;
+    }
+    .upload-icon { width: 48px; height: 48px; color: var(--accent); opacity: 0.7; }
+    .upload-main-text { font-size: 14px; color: var(--text-primary); }
+    .upload-sub-text { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
+    .upload-formats {
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 4px;
+    }
+    .format-tag {
+      font-family: var(--mono); font-size: 10px;
+      border: 1px solid var(--border); color: var(--text-muted);
+      padding: 2px 8px; border-radius: 2px;
+    }
+
+    /* ── preview ── */
+    #preview-container { display: none; }
+    #preview-container img {
+      width: 100%; border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+    .preview-meta {
+      display: flex; justify-content: space-between;
+      font-family: var(--mono); font-size: 11px; color: var(--text-muted);
+      margin-top: 10px;
+    }
+
+    /* ── analyze button ── */
+    .btn-analyze {
+      margin-top: 18px; width: 100%;
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-family: var(--mono); font-size: 13px; letter-spacing: 2px;
+      padding: 13px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.2s;
+      position: relative; overflow: hidden;
+    }
+    .btn-analyze:hover {
+      background: var(--accent-dim);
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+    .btn-analyze:disabled {
+      opacity: 0.4; cursor: not-allowed; box-shadow: none;
+    }
+    .btn-analyze.loading::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(0,200,255,0.15), transparent);
+      animation: shimmer 1.2s infinite;
+    }
+    @keyframes shimmer { from{transform:translateX(-100%)} to{transform:translateX(100%)} }
+
+    /* ── results panel ── */
+    #results-panel { display: none; }
+
+    .result-header {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 18px;
+    }
+    .result-icon {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: grid; place-items: center;
+    }
+    .result-icon.positive { background: var(--red-dim); color: var(--red); }
+    .result-icon.negative { background: var(--green-dim); color: var(--green); }
+    .result-label {
+      font-family: var(--mono); font-size: 11px;
+      letter-spacing: 2px; text-transform: uppercase;
+    }
+    .result-label.positive { color: var(--red); }
+    .result-label.negative { color: var(--green); }
+
+    /* ── confidence bar ── */
+    .confidence-block { margin-bottom: 22px; }
+    .conf-label {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-size: 13px; margin-bottom: 8px;
+    }
+    .conf-label span:first-child { color: var(--text-secondary); }
+    .conf-val { font-family: var(--mono); font-size: 18px; color: var(--accent); }
+
+    .conf-track {
+      height: 4px; background: var(--bg-hover);
+      border-radius: 2px; overflow: hidden;
+    }
+    .conf-fill {
+      height: 100%; border-radius: 2px;
+      background: var(--accent);
+      transition: width 0.8s cubic-bezier(0.16,1,0.3,1);
+    }
+
+    /* ── findings list ── */
+    .findings-title {
+      font-family: var(--mono); font-size: 11px;
+      letter-spacing: 2px; color: var(--text-muted); text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .finding-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 8px;
+      background: var(--bg-card);
+      transition: border-color 0.15s;
+    }
+    .finding-row:hover { border-color: var(--border-strong); }
+    .finding-indicator { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .finding-name { flex: 1; font-size: 13px; color: var(--text-primary); }
+    .finding-prob {
+      font-family: var(--mono); font-size: 12px; color: var(--text-secondary);
+    }
+    .finding-bar-wrap { width: 60px; height: 3px; background: var(--bg-hover); border-radius: 2px; overflow: hidden; }
+    .finding-bar { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+
+    /* ── empty state ── */
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 280px; gap: 12px;
+      color: var(--text-muted);
+    }
+    .empty-state svg { opacity: 0.25; }
+    .empty-state p { font-family: var(--mono); font-size: 12px; letter-spacing: 1px; text-align: center; }
+
+    /* ── history ── */
+    .history-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .history-item:last-child { border-bottom: none; }
+    .history-thumb {
+      width: 38px; height: 38px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 3px; flex-shrink: 0;
+      display: grid; place-items: center;
+    }
+    .history-info { flex: 1; }
+    .history-name { font-size: 12px; color: var(--text-primary); }
+    .history-time { font-family: var(--mono); font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+    .history-result {
+      font-family: var(--mono); font-size: 11px;
+      padding: 3px 8px; border-radius: 2px;
+    }
+    .history-result.pos { background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,77,109,0.25); }
+    .history-result.neg { background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,255,163,0.2); }
+
+    /* ── flash messages ── */
+    .flash-messages { margin: 12px 0 0; }
+    .flash { padding: 10px 14px; border-radius: var(--radius); font-size: 13px; margin-bottom: 8px; }
+    .flash.error { background: var(--red-dim); border: 1px solid rgba(255,77,109,0.3); color: var(--red); }
+    .flash.success { background: var(--green-dim); border: 1px solid rgba(0,255,163,0.25); color: var(--green); }
+    .flash.info { background: var(--accent-dim); border: 1px solid var(--border-strong); color: var(--accent); }
+
+    /* ── loading overlay ── */
+    #loading-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(5,10,15,0.85);
+      z-index: 100; align-items: center; justify-content: center;
+      flex-direction: column; gap: 20px;
+    }
+    #loading-overlay.active { display: flex; }
+    .scanner {
+      width: 120px; height: 120px; position: relative;
+    }
+    .scanner-ring {
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+    }
+    .scanner-ring::after {
+      content: '';
+      position: absolute; inset: -2px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-top-color: var(--accent);
+      animation: spin 1s linear infinite;
+    }
+    .scanner-inner {
+      position: absolute; inset: 16px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+    }
+    .scanner-dot {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 8px; height: 8px;
+      border-radius: 50%; background: var(--accent);
+      animation: pulse 1s infinite;
+    }
+    @keyframes spin { to{transform:rotate(360deg)} }
+    .loading-text { font-family: var(--mono); font-size: 12px; color: var(--accent); letter-spacing: 3px; }
+
+    /* ── recommendation sections ── */
+    .rec-section { margin-bottom: 16px; }
+    .rec-section-label {
+      display: flex; align-items: center; gap: 7px;
+      font-family: var(--mono); font-size: 11px;
+      color: var(--accent); letter-spacing: 2px; text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .rec-textarea {
+      width: 100%; min-height: 90px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text-primary);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.7;
+      padding: 12px 14px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .rec-textarea:focus { border-color: var(--border-strong); }
+    .rec-textarea::placeholder { color: var(--text-muted); font-size: 13px; }
+
+    /* ── footer ── */
+    footer {
+      margin-top: 48px; padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .footer-left { font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+    .footer-disclaimer { font-size: 11px; color: var(--text-muted); max-width: 400px; text-align: right; }
+  </style>
+</head>
+<body>
+
+<div id="loading-overlay">
+  <div class="scanner">
+    <div class="scanner-ring"></div>
+    <div class="scanner-inner"></div>
+    <div class="scanner-dot"></div>
+  </div>
+  <div class="loading-text">ANALYZING SCAN</div>
+</div>
+
+<div class="page-wrap">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="16" height="16" rx="1" stroke="#00c8ff" stroke-width="1.2"/>
+          <path d="M5 10h10M10 5v10M6 7l4 3 4-5" stroke="#00c8ff" stroke-width="1" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">XRAY.AI</div>
+        <div class="logo-sub">DISEASE DETECTION SYSTEM</div>
+      </div>
+    </div>
+    <div class="header-status">
+      <div class="dot"></div>
+      MODEL ACTIVE — DENSENET-121
+    </div>
+  </header>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-messages">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-tag">AI-Powered Diagnostic Tool</div>
+    <h1>Detect Chest <span>Pathologies</span><br>from X-Ray Scans</h1>
+    <p>Upload a chest X-ray image and receive an instant AI-generated analysis across 14 disease classes.</p>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="stats-row">
+    <div class="stat">
+      <div class="stat-val">14</div>
+      <div class="stat-label">Disease Classes</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">DenseNet</div>
+      <div class="stat-label">Architecture</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">&lt; 2s</div>
+      <div class="stat-label">Inference Time</div>
+    </div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="main-grid">
+
+    <!-- Upload Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Input Scan</div>
+        <div class="panel-badge">DICOM / JPG / PNG</div>
+      </div>
+      <div class="panel-body">
+        <form id="upload-form" method="POST" action="/predict" enctype="multipart/form-data">
+
+          <input type="file" name="file" id="file-input" accept="image/*" required />
+          <label for="file-input" class="upload-zone" id="drop-zone">
+            <svg class="upload-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="6" y="6" width="36" height="36" rx="3" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M16 28l6-8 5 6 4-4 7 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="16" cy="18" r="2.5" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+            <div class="upload-main-text">Drop X-ray image here</div>
+            <div class="upload-sub-text">or click to browse files</div>
+            <div class="upload-formats">
+              <span class="format-tag">JPG</span>
+              <span class="format-tag">PNG</span>
+              <span class="format-tag">WEBP</span>
+              <span class="format-tag">DCM</span>
+            </div>
+          </label>
+
+          <div id="preview-container">
+            <img id="preview-img" src="" alt="X-ray preview" />
+            <div class="preview-meta">
+              <span id="file-name">—</span>
+              <span id="file-size">—</span>
+            </div>
+          </div>
+
+          <button type="button" class="btn-analyze" id="analyze-btn" disabled onclick="runAnalysis()">
+            RUN ANALYSIS
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Results Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Analysis Output</div>
+        <div class="panel-badge" id="scan-id-badge">AWAITING INPUT</div>
+      </div>
+      <div class="panel-body">
+
+        <!-- Empty state -->
+        <div class="empty-state" id="empty-state">
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="8" width="48" height="48" rx="4" stroke="#6b8cae" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <circle cx="32" cy="32" r="10" stroke="#6b8cae" stroke-width="1.5"/>
+            <path d="M32 22v4M32 38v4M22 32h4M38 32h4" stroke="#6b8cae" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <p>Upload a scan to begin<br />diagnostic analysis</p>
+        </div>
+
+        <!-- Result content -->
+        <div id="results-panel">
+          <div class="result-header">
+            <div class="result-icon" id="result-icon">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+                <path d="M7 1a6 6 0 100 12A6 6 0 007 1zm.75 8.5h-1.5v-4h1.5v4zm0-5.5h-1.5V2.5h1.5V4z"/>
+              </svg>
+            </div>
+            <div>
+              <div class="result-label" id="result-label">—</div>
+              <div style="font-size:12px;color:var(--text-muted);font-family:var(--mono)" id="prediction-name">—</div>
+            </div>
+          </div>
+
+          <div class="confidence-block">
+            <div class="conf-label">
+              <span>Confidence Score</span>
+              <span class="conf-val" id="confidence-val">—</span>
+            </div>
+            <div class="conf-track">
+              <div class="conf-fill" id="conf-fill" style="width:0%"></div>
+            </div>
+          </div>
+
+          <!-- Top disease only -->
+          <div class="findings-title">Primary Finding</div>
+          <div id="findings-list"></div>
+
+          <!-- Severity badge -->
+          <div id="severity-block" style="display:none;margin-top:14px;">
+            <div class="findings-title">Severity</div>
+            <div id="severity-badge" style="display:inline-block;font-family:var(--mono);font-size:12px;padding:4px 14px;border-radius:2px;letter-spacing:1px;"></div>
+          </div>
+
+          <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:1px">
+              ⚠ FOR CLINICAL REFERENCE ONLY — NOT A MEDICAL DIAGNOSIS
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /.main-grid -->
+
+  <!-- Recommendations Panel -->
+  <div class="panel" style="margin-top:20px" id="recommendations-panel">
+    <div class="panel-header">
+      <div class="panel-title">Clinical Recommendations</div>
+      <div class="panel-badge" id="rec-badge">AWAITING ANALYSIS</div>
+    </div>
+    <div class="panel-body">
+
+      <!-- Empty state -->
+      <div id="rec-empty" style="display:flex;align-items:center;gap:10px;padding:10px 0;color:var(--text-muted);">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;opacity:0.4">
+          <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 2"/>
+          <path d="M5 8h6M5 5.5h4M5 10.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        <span style="font-family:var(--mono);font-size:12px;letter-spacing:1px">Run analysis to generate recommendations</span>
+      </div>
+
+      <!-- Structured recommendation sections -->
+      <div id="rec-content" style="display:none;">
+
+        <!-- Section: Overview -->
+        <div class="rec-section">
+          <div class="rec-section-label">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="flex-shrink:0">
+              <circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/>
+              <path d="M6 4v4M6 3v.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+            OVERVIEW
+          </div>
+          <textarea id="rec-overview" class="rec-textarea" placeholder="Brief summary of the detected condition and its clinical significance…"></textarea>
+        </div>
+
+        <!-- Section: Immediate Actions -->
+        <div class="rec-section">
+          <div class="rec-section-label">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="flex-shrink:0">
+              <path d="M6 1v5l3 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+              <circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/>
+            </svg>
+            IMMEDIATE ACTIONS
+          </div>
+          <textarea id="rec-immediate" class="rec-textarea" placeholder="Urgent steps, referrals, or interventions required immediately…"></textarea>
+        </div>
+
+        <!-- Section: Investigations -->
+        <div class="rec-section">
+          <div class="rec-section-label">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="flex-shrink:0">
+              <rect x="2" y="1" width="8" height="10" rx="1" stroke="currentColor" stroke-width="1.2"/>
+              <path d="M4 4h4M4 6h4M4 8h2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+            FURTHER INVESTIGATIONS
+          </div>
+          <textarea id="rec-investigations" class="rec-textarea" placeholder="Recommended tests, imaging, or lab work to confirm or characterise the finding…"></textarea>
+        </div>
+
+        <!-- Section: Follow-up -->
+        <div class="rec-section">
+          <div class="rec-section-label">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="flex-shrink:0">
+              <path d="M2 6a4 4 0 104-4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+              <path d="M6 2L4 4l2 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            FOLLOW-UP PLAN
+          </div>
+          <textarea id="rec-followup" class="rec-textarea" placeholder="Timeline for review, repeat imaging, or specialist follow-up appointments…"></textarea>
+        </div>
+
+        <!-- Section: Clinical Notes -->
+        <div class="rec-section">
+          <div class="rec-section-label">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="flex-shrink:0">
+              <path d="M2 2h8v7l-2 2H2V2z" stroke="currentColor" stroke-width="1.2"/>
+              <path d="M8 9v2M4 5h4M4 7h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+            CLINICAL NOTES
+          </div>
+          <textarea id="rec-notes" class="rec-textarea" placeholder="Any additional observations, patient history considerations, or differential diagnoses…"></textarea>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;flex-wrap:wrap;gap:8px;">
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:1px">
+            ⚠ RECOMMENDATIONS ARE ADVISORY — VERIFY WITH A LICENSED CLINICIAN
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button onclick="clearRec()" style="
+              background:transparent;border:1px solid var(--border);
+              color:var(--text-muted);font-family:var(--mono);font-size:11px;
+              letter-spacing:1px;padding:6px 14px;border-radius:var(--radius);
+              cursor:pointer;transition:all 0.15s;
+            " onmouseover="this.style.borderColor='var(--border-strong)'" onmouseout="this.style.borderColor='var(--border)'">
+              CLEAR ALL
+            </button>
+            <button onclick="copyRec()" id="copy-btn" style="
+              background:transparent;border:1px solid var(--accent);
+              color:var(--accent);font-family:var(--mono);font-size:11px;
+              letter-spacing:1px;padding:6px 14px;border-radius:var(--radius);
+              cursor:pointer;transition:all 0.15s;
+            " onmouseover="this.style.background='var(--accent-dim)'" onmouseout="this.style.background='transparent'">
+              COPY ALL
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- History Panel -->
+  {% if predictions %}
+  <div class="panel" style="margin-top:20px">
+    <div class="panel-header">
+      <div class="panel-title">Recent Scans</div>
+      <div class="panel-badge">{{ predictions|length }} RECORDS</div>
+    </div>
+    <div class="panel-body">
+      {% for p in predictions[:8] %}
+      <div class="history-item">
+        <div class="history-thumb">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <rect x="2" y="2" width="14" height="14" rx="1.5" stroke="#3a5068" stroke-width="1"/>
+            <circle cx="9" cy="9" r="3" stroke="#3a5068" stroke-width="1"/>
+          </svg>
+        </div>
+        <div class="history-info">
+          <div class="history-name">{{ p.filename }}</div>
+          <div class="history-time">{{ p.timestamp }}</div>
+        </div>
+        <div class="history-result {% if p.prediction != 'Normal' %}pos{% else %}neg{% endif %}">
+          {{ p.prediction }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-left">XRAY.AI v2.0 · DENSENET-121 · PYTORCH</div>
+    <div class="footer-disclaimer">This tool is intended for research and educational use only. Always consult a licensed medical professional for diagnosis.</div>
+  </footer>
+
+</div><!-- /.page-wrap -->
+
+<script>
+  const fileInput = document.getElementById('file-input');
+  const dropZone = document.getElementById('drop-zone');
+  const previewContainer = document.getElementById('preview-container');
+  const previewImg = document.getElementById('preview-img');
+  const analyzeBtn = document.getElementById('analyze-btn');
+  const loadingOverlay = document.getElementById('loading-overlay');
+
+  function showPreview(file) {
+    if (!file) return;
+    previewImg.src = URL.createObjectURL(file);
+    document.getElementById('file-name').textContent = file.name;
+    document.getElementById('file-size').textContent = (file.size / 1024).toFixed(1) + ' KB';
+    previewContainer.style.display = 'block';
+    dropZone.style.display = 'none';
+    analyzeBtn.disabled = false;
+  }
+
+  fileInput.addEventListener('change', e => {
+    if (e.target.files[0]) showPreview(e.target.files[0]);
+  });
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault(); dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      fileInput.files = dt.files;
+      showPreview(file);
+    }
+  });
+
+  async function runAnalysis() {
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = 'ANALYZING...';
+    loadingOverlay.classList.add('active');
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/predict', { method: 'POST', body: formData });
+      const data = await response.json();
+
+      if (!data.success) { showError(data.error || 'Prediction failed.'); return; }
+      renderResults(data);
+
+    } catch (err) {
+      showError('Network error: ' + err.message);
+    } finally {
+      loadingOverlay.classList.remove('active');
+      analyzeBtn.disabled = false;
+      analyzeBtn.textContent = 'RUN ANALYSIS';
+    }
+  }
+
+  // Disease definitions
+  const DISEASE_DEFINITIONS = {
+    'Atelectasis': 'Atelectasis is the partial or complete collapse of a lung or a section (lobe) of a lung. It occurs when the tiny air sacs (alveoli) within the lung become deflated or possibly filled with alveolar fluid.',
+    'Cardiomegaly': 'Cardiomegaly refers to an abnormal enlargement of the heart, visible on imaging as a cardiac silhouette that occupies more than 50% of the chest width. It is a sign of an underlying condition rather than a disease itself.',
+    'Consolidation': 'Pulmonary consolidation occurs when the air in the lung\'s alveoli is replaced by fluid, pus, blood, or cells. On a chest X-ray it appears as an opaque (white) area, indicating that the lung tissue has solidified.',
+    'Edema': 'Pulmonary edema is a condition caused by excess fluid in the lungs, filling the alveoli and making it difficult to breathe. It is most commonly caused by heart problems but can also be caused by pneumonia, toxins, or high altitude.',
+    'Effusion': 'A pleural effusion is an abnormal, excessive collection of fluid in the pleural space — the area between the layers of tissue (pleura) that line the lungs and the chest cavity.',
+    'Emphysema': 'Emphysema is a chronic lung condition in which the air sacs (alveoli) are damaged and enlarged, trapping air in the lungs. It is one of the conditions that comprises chronic obstructive pulmonary disease (COPD).',
+    'Fibrosis': 'Pulmonary fibrosis is a lung disease that occurs when lung tissue becomes damaged and scarred. This thickened, stiff tissue makes it more difficult for the lungs to work properly and progressively worsens over time.',
+    'Hernia': 'A diaphragmatic or hiatal hernia visible on chest X-ray occurs when abdominal organs (such as the stomach or bowel) protrude through an opening in the diaphragm into the chest cavity. On imaging it typically appears as a soft-tissue or air-containing opacity in the lower chest, often at the cardiophrenic angle.',
+    'Infiltration': 'Pulmonary infiltration refers to a substance denser than air — such as pus, blood, or protein — that fills the lung\'s air spaces or interstitium. It appears as a hazy, ill-defined opacity on chest X-ray.',
+    'Mass': 'A pulmonary mass is a lesion in the lung greater than 3 cm in diameter. Any mass identified on X-ray requires urgent further investigation to exclude malignancy.',
+    'Nodule': 'A pulmonary nodule is a small, round or oval-shaped growth in the lung, measuring up to 3 cm. Most are benign, but some can represent early-stage lung cancer and require follow-up.',
+    'Pneumonia': 'Pneumonia is an infection that inflames the air sacs in one or both lungs. The air sacs may fill with fluid or pus, causing cough, fever, chills, and difficulty breathing. It appears on X-ray as lobar or patchy consolidation.'
+  };
+
+  // Hernia detection region — approximate location on a standard PA chest X-ray
+  // Hiatal/diaphragmatic hernias typically appear at the lower-central to right lower zone
+  const HERNIA_REGION = { x: 0.38, y: 0.72, rx: 0.14, ry: 0.10 };
+
+  function renderResults(data) {
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('results-panel').style.display = 'block';
+
+    const top = data.top_prediction;
+    const isNormal = !top || top.disease === 'Normal';
+    const conf = top ? top.confidence / 100 : 0;
+
+    document.getElementById('scan-id-badge').textContent = 'SCAN COMPLETE';
+    document.getElementById('result-icon').className = 'result-icon ' + (isNormal ? 'negative' : 'positive');
+    document.getElementById('result-label').textContent = isNormal ? 'NO PATHOLOGY DETECTED' : 'PATHOLOGY DETECTED';
+    document.getElementById('result-label').className = 'result-label ' + (isNormal ? 'negative' : 'positive');
+    document.getElementById('prediction-name').textContent = top ? top.disease : '—';
+    document.getElementById('confidence-val').textContent = (conf * 100).toFixed(1) + '%';
+    setTimeout(() => { document.getElementById('conf-fill').style.width = (conf * 100) + '%'; }, 200);
+
+    // Show only the single highest-confidence disease
+    const list = document.getElementById('findings-list');
+    list.innerHTML = '';
+    if (top) {
+      const pct = top.confidence.toFixed(1);
+      const color = top.confidence >= 70 ? 'var(--red)' : top.confidence >= 50 ? 'var(--amber)' : 'var(--text-muted)';
+
+      // Disease definition block
+      const definition = DISEASE_DEFINITIONS[top.disease] || '';
+      list.innerHTML = `
+        <div class="finding-row" style="flex-direction:column;align-items:flex-start;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;width:100%">
+            <div class="finding-indicator" style="background:${color}"></div>
+            <div class="finding-name" style="font-size:15px;font-weight:500;flex:1">${top.disease}</div>
+            <div class="finding-prob" style="font-size:14px">${pct}%</div>
+          </div>
+          <div class="finding-bar-wrap" style="width:100%;height:4px;">
+            <div class="finding-bar" style="width:${pct}%;background:${color};height:100%"></div>
+          </div>
+          ${definition ? `
+          <div style="font-size:12px;color:var(--text-secondary);line-height:1.65;padding:10px 12px;background:var(--bg-base);border-radius:var(--radius);border-left:2px solid ${color};width:100%">
+            <span style="font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--text-muted);display:block;margin-bottom:5px;">DEFINITION</span>
+            ${definition}
+          </div>` : ''}
+        </div>`;
+    }
+
+    // Severity badge
+    if (top && top.severity) {
+      const sevEl = document.getElementById('severity-block');
+      const badge = document.getElementById('severity-badge');
+      sevEl.style.display = 'block';
+      const sevColors = {
+        HIGH: { bg: 'var(--red-dim)', color: 'var(--red)', border: 'rgba(255,77,109,0.3)' },
+        MEDIUM: { bg: 'rgba(255,179,71,0.1)', color: 'var(--amber)', border: 'rgba(255,179,71,0.3)' },
+        LOW: { bg: 'var(--green-dim)', color: 'var(--green)', border: 'rgba(0,255,163,0.25)' }
+      };
+      const s = sevColors[top.severity] || sevColors.LOW;
+      badge.style.cssText = `display:inline-block;font-family:var(--mono);font-size:12px;padding:4px 14px;border-radius:2px;letter-spacing:1px;background:${s.bg};color:${s.color};border:1px solid ${s.border}`;
+      badge.textContent = top.severity + ' SEVERITY';
+    }
+
+    // Populate recommendation sections
+    if (top && top.recommendation) {
+      document.getElementById('rec-empty').style.display = 'none';
+      document.getElementById('rec-content').style.display = 'block';
+      document.getElementById('rec-badge').textContent = 'EDITABLE';
+
+      document.getElementById('rec-overview').value = top.recommendation;
+
+      const urgency = {
+        HIGH: `Immediate medical evaluation required for ${top.disease}. Do not delay — refer to specialist urgently. Initiate treatment protocol as appropriate while awaiting specialist review. Patient should not be discharged without senior review.`,
+        MEDIUM: `Schedule prompt medical review within 24–48 hours. Notify the attending physician of this finding. Monitor the patient closely for any deterioration in symptoms or oxygen saturation.`,
+        LOW: `Schedule a routine clinical review at the earliest convenience. Inform the patient of the finding and advise them to report any new or worsening symptoms promptly. No emergency intervention required at this stage.`
+      };
+      document.getElementById('rec-immediate').value = urgency[top.severity] || urgency.LOW;
+
+      const investigations = {
+        'Atelectasis': 'CT chest to assess extent and identify underlying cause (mucus plug, mass, or extrinsic compression). Spirometry and peak flow measurement. Bronchoscopy if airway obstruction is suspected. Incentive spirometry for post-operative cases.',
+        'Cardiomegaly': 'Urgent echocardiogram to assess cardiac function and chamber dimensions. 12-lead ECG and cardiac biomarkers (BNP, NT-proBNP, troponin). Cardiology referral. Consider CT coronary angiography or cardiac MRI.',
+        'Consolidation': 'Sputum culture and sensitivity. Blood cultures if patient is febrile. Full blood count, CRP, procalcitonin. CT chest for better characterisation. Bronchoscopy with BAL if no response to empirical treatment.',
+        'Edema': 'Echocardiogram (urgent if cardiogenic suspected). BNP/NT-proBNP. Arterial blood gas. Renal and liver function tests. Chest CT if cause unclear. Consider Swan-Ganz catheterisation in critical care setting.',
+        'Effusion': 'Ultrasound-guided thoracocentesis (diagnostic and therapeutic). Pleural fluid analysis: LDH, protein, glucose, pH, cytology, Gram stain and culture. CT chest to identify underlying cause. Light\'s criteria to classify exudate vs transudate.',
+        'Emphysema': 'Pulmonary function tests including full spirometry and DLCO. High-resolution CT (HRCT) chest. Alpha-1 antitrypsin levels. Arterial blood gas. Six-minute walk test for functional assessment.',
+        'Fibrosis': 'HRCT chest (pattern characterisation). Pulmonary function tests (restrictive pattern expected). Bronchoalveolar lavage. Autoimmune screen (ANA, ANCA, anti-CCP, anti-Jo-1). Lung biopsy if diagnosis uncertain.',
+        'Hernia': 'CT chest and abdomen with contrast for full anatomical characterisation of hernia contents. Upper GI contrast study if gastrointestinal symptoms present. Surgical consultation for repair planning. Assess for strangulation if acute presentation.',
+        'Infiltration': 'CT chest. Bronchoscopy with BAL and transbronchial biopsy. Sputum cultures including TB, fungal, and atypical organisms. PET-CT if malignancy is suspected. Serum LDH and lactate.',
+        'Mass': 'Urgent CT chest with IV contrast. PET-CT for staging. Bronchoscopy with biopsy or CT-guided biopsy. Multidisciplinary team (MDT) referral. Staging workup (CT abdomen/pelvis, MRI brain if indicated).',
+        'Nodule': 'CT chest (Fleischner Society guidelines based on nodule size and risk). PET-CT if >8 mm or high-risk features. Serial CT at 3–6–12 months depending on size and morphology. Biopsy if malignancy suspected.',
+        'Pneumonia': 'Full blood count, CRP, procalcitonin. Blood and sputum cultures. Urinary antigens (Legionella, Pneumococcus). HIV testing if recurrent or atypical. CT chest if no clinical improvement after 48–72 hours of antibiotics.'
+      };
+      document.getElementById('rec-investigations').value = investigations[top.disease] || 'Further imaging and laboratory investigations as clinically indicated. Specialist referral recommended.';
+
+      const followup = {
+        HIGH: `Emergency or same-day specialist review. Repeat chest X-ray within 24–48 hours to monitor progression. Inpatient monitoring if haemodynamically unstable. Specialist (respiratory/cardiology/surgery) follow-up within 48–72 hours of discharge.`,
+        MEDIUM: `Outpatient review in 1–2 weeks with investigation results. Repeat chest X-ray in 4–6 weeks to confirm resolution or progression. GP follow-up to coordinate specialist referral. Patient education on red-flag symptoms requiring immediate return.`,
+        LOW: `Routine outpatient follow-up in 4–6 weeks. Repeat imaging in 3 months. Patient to return earlier if symptoms worsen. Annual review if chronic condition established.`
+      };
+      document.getElementById('rec-followup').value = followup[top.severity] || followup.LOW;
+
+      document.getElementById('rec-notes').value =
+        `AI confidence: ${top.confidence.toFixed(1)}%\n\n` +
+        `This is an AI-generated finding based on DenseNet-121 analysis. It must be correlated with the patient's full clinical history, presenting symptoms, relevant laboratory findings, and prior imaging studies.\n\n` +
+        `Differential diagnoses should always be considered. This report does not constitute a formal radiological or medical diagnosis and must be reviewed and verified by a qualified radiologist or clinician before any clinical decisions are made.\n\n` +
+        `If the patient is symptomatic or haemodynamically unstable, do not wait for specialist review — initiate appropriate emergency management immediately.`;
+    }
+
+    // Grad-CAM heatmap with optional hernia location annotation
+    if (data.heatmap) {
+      ['heatmap-img','heatmap-title','heatmap-wrap'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.remove();
+      });
+
+      const heatTitle = document.createElement('div');
+      heatTitle.id = 'heatmap-title';
+      heatTitle.style.cssText = 'font-family:var(--mono);font-size:11px;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;margin-top:16px;margin-bottom:6px;';
+      heatTitle.textContent = 'Grad-CAM Activation Map' + (top && top.disease === 'Hernia' ? ' — Hernia Location' : '');
+
+      // Wrap in a relative container so we can overlay annotation
+      const wrap = document.createElement('div');
+      wrap.id = 'heatmap-wrap';
+      wrap.style.cssText = 'position:relative;width:100%;';
+
+      const img = document.createElement('img');
+      img.id = 'heatmap-img';
+      img.src = 'data:image/png;base64,' + data.heatmap;
+      img.style.cssText = 'width:100%;border-radius:var(--radius);border:1px solid var(--border);display:block;';
+      wrap.appendChild(img);
+
+      // If hernia: draw an SVG annotation overlay pointing to the typical location
+      if (top && top.disease === 'Hernia') {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 100 100');
+        svg.setAttribute('preserveAspectRatio', 'none');
+        svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
+
+        // Dashed ellipse around typical hernia region (lower centre/right)
+        const ellipse = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+        const r = HERNIA_REGION;
+        ellipse.setAttribute('cx', (r.x * 100).toFixed(1));
+        ellipse.setAttribute('cy', (r.y * 100).toFixed(1));
+        ellipse.setAttribute('rx', (r.rx * 100).toFixed(1));
+        ellipse.setAttribute('ry', (r.ry * 100).toFixed(1));
+        ellipse.setAttribute('fill', 'rgba(255,179,71,0.08)');
+        ellipse.setAttribute('stroke', '#ffb347');
+        ellipse.setAttribute('stroke-width', '0.8');
+        ellipse.setAttribute('stroke-dasharray', '2 1.5');
+        svg.appendChild(ellipse);
+
+        // Leader line from ellipse top to label
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        const lx = (r.x * 100 + r.rx * 60).toFixed(1);
+        const ly1 = ((r.y - r.ry) * 100).toFixed(1);
+        const ly2 = ((r.y - r.ry) * 100 - 8).toFixed(1);
+        line.setAttribute('x1', lx); line.setAttribute('y1', ly1);
+        line.setAttribute('x2', lx); line.setAttribute('y2', ly2);
+        line.setAttribute('stroke', '#ffb347'); line.setAttribute('stroke-width', '0.6');
+        svg.appendChild(line);
+
+        // Label background
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', (parseFloat(lx) - 12).toFixed(1));
+        rect.setAttribute('y', (parseFloat(ly2) - 5).toFixed(1));
+        rect.setAttribute('width', '28'); rect.setAttribute('height', '5.5');
+        rect.setAttribute('rx', '1'); rect.setAttribute('fill', 'rgba(10,18,28,0.85)');
+        rect.setAttribute('stroke', '#ffb347'); rect.setAttribute('stroke-width', '0.4');
+        svg.appendChild(rect);
+
+        // Label text
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', lx);
+        text.setAttribute('y', (parseFloat(ly2) - 1).toFixed(1));
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('fill', '#ffb347');
+        text.setAttribute('font-size', '3');
+        text.setAttribute('font-family', 'monospace');
+        text.textContent = 'HERNIA REGION';
+        svg.appendChild(text);
+
+        wrap.appendChild(svg);
+
+        // Caption below
+        const caption = document.createElement('div');
+        caption.style.cssText = 'font-family:var(--mono);font-size:10px;color:var(--amber);letter-spacing:1px;margin-top:6px;';
+        caption.textContent = '⚠ Annotated region indicates typical diaphragmatic hernia location — verify with CT';
+        wrap.appendChild(caption);
+      }
+
+      list.after(heatTitle);
+      heatTitle.after(wrap);
+    }
+  }
+
+  function showError(msg) {
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('results-panel').style.display = 'block';
+    document.getElementById('scan-id-badge').textContent = 'ERROR';
+    document.getElementById('result-label').textContent = msg;
+    document.getElementById('result-label').className = 'result-label positive';
+    document.getElementById('prediction-name').textContent = '—';
+  }
+
+  function clearRec() {
+    ['rec-overview','rec-immediate','rec-investigations','rec-followup','rec-notes'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('rec-overview').focus();
+  }
+
+  function copyRec() {
+    const sections = [
+      { label: 'OVERVIEW', id: 'rec-overview' },
+      { label: 'IMMEDIATE ACTIONS', id: 'rec-immediate' },
+      { label: 'FURTHER INVESTIGATIONS', id: 'rec-investigations' },
+      { label: 'FOLLOW-UP PLAN', id: 'rec-followup' },
+      { label: 'CLINICAL NOTES', id: 'rec-notes' }
+    ];
+    const text = sections
+      .map(s => {
+        const val = document.getElementById(s.id).value.trim();
+        return val ? `${s.label}\n${val}` : '';
+      })
+      .filter(Boolean)
+      .join('\n\n');
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = 'COPIED';
+      setTimeout(() => btn.textContent = 'COPY ALL', 1800);
+    });
+  }
+</script>
+</body>
+</html>
