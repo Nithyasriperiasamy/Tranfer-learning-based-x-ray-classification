@@ -431,9 +431,7 @@ Health check
 curl http://localhost:5000/api/health
 ```
 
----
 
-## 📖 Resources
 
 ### Documentation
 - [PyTorch](https://pytorch.org/docs/)
@@ -449,19 +447,6 @@ curl http://localhost:5000/api/health
 - [GitHub Desktop](https://desktop.github.com/)
 - [Postman](https://www.postman.com/) (for API testing)
 
----
-
-## ⚖️ Legal & Medical Disclaimer
-
-**IMPORTANT**: This application is for **research and educational purposes only**.
-
-- ❌ NOT a substitute for professional medical advice
-- ❌ Should NOT be used for clinical diagnosis
-- ❌ Always consult a qualified healthcare provider
-- ⚕️ Designed to assist radiologists, not replace them
-- 📋 All predictions must be verified by medical professionals
-
----
 
 ## 🤝 Contributing
 
@@ -473,18 +458,6 @@ Improvements welcome! Please:
 
 ---
 
-## 📝 License
-
-MIT License - Feel free to use for research and education
-
----
-
-## 👨‍💻 Author
-
-Built with ❤️ for healthcare AI
-
----
-
 ## 🎯 Next Steps
 
 1. ✅ Train the model: `python train_model.py`
@@ -493,19 +466,4 @@ Built with ❤️ for healthcare AI
 4. ✅ Deploy to production
 5. ✅ Monitor performance
 
----
 
-## 📞 Support
-
-For issues:
-1. Check troubleshooting section
-2. Review console/log output
-3. Ensure all dependencies installed
-4. Check internet connection
-5. Verify file formats and sizes
-
----
-
-**Happy Diagnosing! 🫁✨**
-
-*XRayAI Diagnostic v1.0*
