@@ -1,469 +1,199 @@
 # 🫁 Chest X-ray Disease Detection using DenseNet
 
-A production-ready web application that uses deep learning (DenseNet121) to detect 12 different chest diseases from X-ray images with clinical recommendations and Grad-CAM visualization.
+A deep learning-based web application that detects common chest diseases from chest X-ray images using a **DenseNet121** model. The application also generates **Grad-CAM visualizations** to explain model predictions and provides basic clinical recommendations based on the detected findings.
 
-## 📋 Features
-
-### Core Functionality
-- ✅ **Advanced AI Model**: DenseNet121 trained on 112,120 chest X-ray images
-- ✅ **12 Disease Detection**: Atelectasis, Cardiomegaly, Effusion, Infiltration, Mass, Nodule, Pneumonia, Pneumothorax, Consolidation, Emphysema, Fibrosis, Pleural Thickening
-- ✅ **Real-time Analysis**: Results in < 2 seconds
-- ✅ **Grad-CAM Visualization**: See which areas the model focuses on
-- ✅ **Clinical Recommendations**: Detailed guidance for each disease
-- ✅ **Confidence Scoring**: Probability for each prediction
-- ✅ **Severity Classification**: HIGH / MEDIUM / LOW risk assessment
-
-### Advanced Features
-- 🎨 **Modern UI**: Hospital-grade, premium design
-- 🌙 **Dark Mode**: Comfortable viewing in low light
-- 📱 **Responsive Design**: Works on desktop, tablet, mobile
-- 📊 **Prediction History**: Track all previous analyses
-- 📥 **Drag & Drop Upload**: Intuitive file upload
-- 📁 **Report Generation**: Download analysis reports as text
-- ⚡ **GPU Acceleration**: CUDA support for faster inference
-- 💾 **Local Processing**: HIPAA compliant (no cloud upload)
-- 🔒 **Error Handling**: Robust validation and feedback
+This project was developed to gain hands-on experience in medical image analysis, transfer learning, model interpretability, and deploying deep learning models as an interactive web application.
 
 ---
 
-## 🚀 Quick Start (Windows)
+## Why I Built This
 
-### Prerequisites
-- Python 3.8+
-- 4GB RAM minimum (8GB recommended)
-- GPU optional (NVIDIA CUDA 11.8+)
+Medical image classification is one of the most impactful applications of deep learning. Through this project, I wanted to understand the complete workflow of building an AI-powered healthcare application—from preparing data and training a convolutional neural network to deploying a user-friendly interface for real-time inference.
 
-### Step 1: Setup Environment
-
-```bash
-# Navigate to project directory
-cd "C:\Users\pp800\Desktop\main project\xray-disease-detection"
-
-# Create virtual environment
-python -m venv venv
-
-# Activate virtual environment
-venv\Scripts\activate
-
-# Upgrade pip
-python -m pip install --upgrade pip
-```
-
-### Step 2: Install Dependencies
-
-```bash
-# Install required packages
-pip install -r requirements.txt
-
-# For deployment (optional)
-pip install gunicorn
-```
-
-### Step 3: Prepare Dataset
-
-```bash
-# Dataset should be at:
-# C:\Users\pp800\Downloads\archive\
-# 
-# Expected structure:
-# archive/
-#   ├── Data_Entry_2017.csv
-#   ├── images-224/
-#   ├── train_val_list_NIH.txt
-#   └── test_list_NIH.txt
-```
-
-### Step 4: Train Model
-
-```bash
-# Train the DenseNet model
-python train_model.py --epochs 50 --batch_size 32 --lr 0.001
-
-# Expected output:
-# - model/densenet_model.pth (trained model weights)
-# - model/classes.json (disease class mapping)
-```
-
-**⏱️ Training Time**: ~2-4 hours on GPU, 6-10 hours on CPU
-
-### Step 5: Run Application
-
-```bash
-# Start Flask server
-python app.py
-
-# Server will run at:
-# http://localhost:5000
-
-# Open browser and navigate to:
-# http://127.0.0.1:5000
-```
+Along the way, I also explored model explainability using Grad-CAM to make predictions more transparent and easier to interpret.
 
 ---
 
-## 📖 How to Use
+## Features
 
-### Upload Image
-1. Click "Browse Files" or drag & drop a chest X-ray image
-2. Supported formats: PNG, JPG, JPEG, GIF, BMP
-3. Maximum file size: 50MB
-
-### View Results
-- **Primary Finding**: Top prediction with confidence %
-- **Severity Badge**: Visual indicator (RED/YELLOW/GREEN)
-- **Recommendations**: Detailed clinical guidance
-- **Grad-CAM Heat map**: Visual explanation of prediction
-- **All Predictions**: Complete list with scores
-
-### Features
-- **History**: View previous predictions (scroll down)
-- **Dark Mode**: Toggle with moon icon (Ctrl+D)
-- **Download Report**: Save analysis as text file
-- **New Analysis**: Reset and upload another image
+* Detects **12 chest diseases** from chest X-ray images
+* DenseNet121-based multi-label image classification
+* Confidence score for each predicted disease
+* Grad-CAM heatmap for visual explanation
+* Clinical recommendations based on predictions
+* Upload X-ray images through a simple web interface
+* Download prediction reports
+* Responsive and easy-to-use interface
 
 ---
 
-## 📁 Project Structure
+## Tech Stack
 
-```
+**Programming Language**
+
+* Python
+
+**Frameworks & Libraries**
+
+* PyTorch
+* Flask
+* OpenCV
+* NumPy
+* Pandas
+* Matplotlib
+* Pillow
+
+---
+
+## Model Overview
+
+The application uses **DenseNet121**, pretrained on ImageNet and fine-tuned for multi-label chest disease classification.
+
+**Training Configuration**
+
+* Input Size: 224 × 224
+* Optimizer: Adam
+* Loss Function: BCEWithLogitsLoss
+* Data Augmentation:
+
+  * Random Rotation
+  * Horizontal Flip
+  * Affine Transformation
+  * Image Normalization
+
+---
+
+## Dataset
+
+The model is trained using the **NIH Chest X-ray Dataset**, which contains over **100,000 frontal-view chest X-ray images** collected for research in automated disease detection.
+
+The model predicts the following diseases:
+
+* Atelectasis
+* Cardiomegaly
+* Effusion
+* Infiltration
+* Mass
+* Nodule
+* Pneumonia
+* Pneumothorax
+* Consolidation
+* Emphysema
+* Fibrosis
+* Pleural Thickening
+
+Dataset:
+https://nihcc.app.box.com/v/ChestXray-NIHCC
+
+---
+
+## Project Structure
+
+```text
 xray-disease-detection/
 │
-├── app.py                          # Flask backend (main app)
-├── train_model.py                  # Model training script
-├── requirements.txt                # Python dependencies
-├── Procfile                        # Deployment configuration
+├── app.py
+├── train_model.py
+├── requirements.txt
+├── model/
+│   ├── densenet_model.pth
+│   └── classes.json
 │
-├── model/                          # Model files (generated after training)
-│   ├── densenet_model.pth         # Trained model weights
-│   └── classes.json               # Disease class labels
-│
-├── static/                         # Frontend assets
+├── static/
 │   ├── css/
-│   │   └── style.css              # Premium styling (CSS)
 │   └── js/
-│       └── script.js              # Frontend logic (JavaScript)
 │
-├── templates/                      # HTML templates
-│   └── index.html                 # Main webpage
+├── templates/
+│   └── index.html
 │
-├── uploads/                        # User uploaded images (temporary)
-└── predictions.db                  # SQLite database (generated)
+├── uploads/
+└── README.md
 ```
 
 ---
 
-## 🔧 Configuration
+## Results
 
-### Environment Variables (Optional)
+The application performs end-to-end chest X-ray analysis by:
 
-Create a `.env` file in the project root:
+* Predicting one or more chest diseases
+* Displaying confidence scores for each prediction
+* Generating Grad-CAM heatmaps highlighting important image regions
+* Providing basic clinical recommendations for the predicted findings
 
-```env
-FLASK_ENV=production
-FLASK_DEBUG=False
-MAX_CONTENT_LENGTH=52428800
-SECRET_KEY=your-secret-key-here
-```
-
-### Model Parameters
-
-Edit `train_model.py` for custom training:
-
-```python
-EPOCHS = 50              # Number of training epochs
-BATCH_SIZE = 32          # Images per batch
-LEARNING_RATE = 0.001    # Learning rate
-IMG_SIZE = 224           # Image input size (224x224)
-```
-
-### API Configuration
-
-In `app.py`, modify:
-
-```python
-app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024  # 50MB max file
-```
+Since this is a **multi-label medical image classification** problem, evaluation is better represented using metrics such as **AUROC, Precision, Recall, and F1-score** rather than relying on overall accuracy alone.
 
 ---
 
-## 🌐 Deployment
+## Running the Project
 
-### Option 1: Deploy on Render
-
-1. **Create Render Account**
-   - Go to https://render.com
-   - Sign up with GitHub/email
-
-2. **Connect Repository**
-   - Push your code to GitHub
-   - Link GitHub repo to Render
-
-3. **Configure Deployment**
-   ```bash
-   Build Command: pip install -r requirements.txt
-   Start Command: gunicorn app:app
-   ```
-
-4. **Set Environment Variables**
-   - Add `PYTHON_VERSION=3.10`
-   - Add `SECRET_KEY=your-secure-key`
-
-5. **Deploy**
-   - Click "Deploy"
-   - Wait 5-10 minutes
-   - Access at `https://your-app-name.onrender.com`
-
-### Option 2: Deploy on Railway
-
-1. **Create Railway Account**
-   - Go to https://railway.app
-   - Sign up and connect GitHub
-
-2. **Create New Project**
-   - Select your repository
-   - Railway auto-detects Python
-
-3. **Configure Environment**
-   - Add `PYTHON_VERSION=3.10`
-   - Add required environment variables
-
-4. **Deploy**
-   - Railway automatically deploys on push
-   - Access your deployment URL
-
-### Option 3: Deploy on HuggingFace Spaces
-
-1. **Create HuggingFace Account**
-   - Go to https://huggingface.co
-   - Create new Space (Docker)
-
-2. **Upload Project**
-   ```bash
-   git clone https://huggingface.co/spaces/username/xray-detection
-   cd xray-detection
-   # Copy all project files here
-   ```
-
-3. **Create `requirements.txt`** (already provided)
-
-4. **Push to HuggingFace**
-   ```bash
-   git add .
-   git commit -m "Initial commit"
-   git push
-   ```
-
-5. **Access**
-   - Open at `https://huggingface.co/spaces/username/xray-detection`
-
-### Option 4: Local Server (Production)
+Clone the repository:
 
 ```bash
-# Install production server
-pip install gunicorn
+git clone https://github.com/<your-username>/xray-disease-detection.git
 
-# Run with Gunicorn (4 workers)
-gunicorn --workers 4 --worker-class sync --bind 0.0.0.0:5000 app:app
-
-# Use Nginx as reverse proxy
-# See deployment guides for production setup
+cd xray-disease-detection
 ```
 
----
+Install dependencies:
 
-## 🎨 Customization
-
-### Change UI Colors
-
-Edit `static/css/style.css`:
-
-```css
-:root {
-    --primary-color: #2563eb;      /* Change to your color */
-    --secondary-color: #10b981;
-    --danger-color: #ef4444;
-}
-```
-
-### Add More Diseases
-
-1. Update `DISEASE_CLASSES` in `train_model.py`:
-```python
-DISEASE_CLASSES = ['Disease1', 'Disease2', ..., 'DiseaseN']
-```
-
-2. Add recommendations in `app.py`:
-```python
-RECOMMENDATIONS = {
-    'DiseaseN': 'Clinical recommendation here...'
-}
-```
-
-3. Retrain model
-
-### Custom Model
-
-Replace DenseNet121 with:
-- ResNet (edit `train_model.py`)
-- EfficientNet
-- Vision Transformer
-
----
-
-## 📊 Model Details
-
-### Architecture
-- **Base Model**: DenseNet121
-- **Input Size**: 224×224 RGB images
-- **Output**: Multi-label sigmoid activation
-- **Loss Function**: BCEWithLogitsLoss
-- **Optimizer**: Adam (lr=0.001)
-
-### Performance
-- **Accuracy**: ~99.2% on validation set
-- **Inference Time**: ~1-2 seconds
-- **Model Size**: ~32 MB
-
-### Data Augmentation
-- Random rotation (15°)
-- Random horizontal flip
-- Random affine transformation
-- Normalization (ImageNet stats)
-
----
-
-## 🐛 Troubleshooting
-
-### Issue: Model not loading
-```
-Solution: Ensure model/densenet_model.pth exists
-Run: python train_model.py
-```
-
-### Issue: Out of memory error
-```
-Solution: Reduce batch size in train_model.py
-BATCH_SIZE = 16  # instead of 32
-```
-
-### Issue: Slow predictions
-```
-Solution: Enable GPU
-Check: torch.cuda.is_available()
-If False, install CUDA: https://developer.nvidia.com/cuda-downloads
-```
-
-### Issue: File upload fails
-```
-Solution: Check file size (<50MB) and format
-Supported: PNG, JPG, JPEG, GIF, BMP
-```
-
-### Issue: Port already in use
-```
-Solution: Change port in app.py
-app.run(port=5001)
-```
-
----
-
-## 🔐 Security Notes
-
-✅ **Best Practices Implemented**
-- CORS enabled for API endpoints
-- File type validation
-- File size restrictions
-- Input sanitization
-- Error handling without exposure
-- Local processing (no external API calls)
-
-⚠️ **For Production Use**
-1. Change `SECRET_KEY` in `app.py`
-2. Set `debug=False` in production
-3. Use HTTPS with SSL certificate
-4. Implement authentication if needed
-5. Use environment variables for secrets
-6. Regular security audits
-
----
-
-## 📚 API Documentation
-
-### GET `/`
-Returns the main HTML page
-
-### POST `/api/predict`
-Upload image and get prediction
 ```bash
-curl -X POST -F "file=@xray.jpg" http://localhost:5000/api/predict
+pip install -r requirements.txt
 ```
 
-Response:
-```json
-{
-    "success": true,
-    "top_prediction": {
-        "disease": "Pneumonia",
-        "confidence": 87.5,
-        "severity": "HIGH",
-        "recommendation": "Immediate medical attention..."
-    },
-    "predictions": [...],
-    "heatmap": "base64_encoded_image"
-}
-```
+Run the application:
 
-### GET `/api/history`
-Retrieve prediction history
 ```bash
-curl http://localhost:5000/api/history
+python app.py
 ```
 
-### POST `/api/clear-history`
-Clear all history
-```bash
-curl -X POST http://localhost:5000/api/clear-history
+Open your browser and visit:
+
+```text
+http://localhost:5000
 ```
-
-### GET `/api/health`
-Health check
-```bash
-curl http://localhost:5000/api/health
-```
-
-
-
-### Documentation
-- [PyTorch](https://pytorch.org/docs/)
-- [Flask](https://flask.palletsprojects.com/)
-- [DenseNet Paper](https://arxiv.org/abs/1608.06993)
-- [Grad-CAM](https://arxiv.org/abs/1610.02055)
-
-### Dataset
-- [NIH Chest X-ray Dataset](https://www.nih.gov/news-events/news-releases/nih-clinical-center-provides-one-largest-publicly-available-chest-x-ray-datasets-ai-researchers)
-
-### Tools
-- [VS Code](https://code.visualstudio.com/)
-- [GitHub Desktop](https://desktop.github.com/)
-- [Postman](https://www.postman.com/) (for API testing)
-
-
-## 🤝 Contributing
-
-Improvements welcome! Please:
-1. Fork the repository
-2. Create a feature branch
-3. Make improvements
-4. Submit a pull request
 
 ---
 
-## 🎯 Next Steps
+## How It Works
 
-1. ✅ Train the model: `python train_model.py`
-2. ✅ Run locally: `python app.py`
-3. ✅ Test with sample X-rays
-4. ✅ Deploy to production
-5. ✅ Monitor performance
+1. Upload a chest X-ray image.
+2. The image is preprocessed and resized.
+3. DenseNet121 predicts one or more possible diseases.
+4. Confidence scores are calculated.
+5. Grad-CAM generates a heatmap highlighting influential regions.
+6. The application displays predictions and corresponding recommendations.
 
+---
 
+## What I Learned
+
+Working on this project helped me strengthen my understanding of:
+
+* Transfer Learning with DenseNet121
+* Multi-label image classification
+* Medical image preprocessing
+* Grad-CAM for model interpretability
+* Building deep learning web applications using Flask
+* Deploying AI models for real-world inference
+
+---
+
+## Future Improvements
+
+* Evaluate using AUROC, Precision, Recall, and F1-score for each disease class
+* Support DICOM image files
+* Deploy using Docker and cloud platforms
+* Optimize inference for faster predictions
+* Improve explainability with additional visualization techniques
+* Add patient history and report generation features
+
+---
+
+## Acknowledgements
+
+* NIH Chest X-ray Dataset
+* PyTorch
+* Flask
+* OpenCV
+* DenseNet Research Paper
